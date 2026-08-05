@@ -1,17 +1,15 @@
 """
 CLI entrypoint for RepoSage.
 
-Ensures the target repo is ingested, then starts an interactive chat loop
-against the RepoSage agent. MCP tools (GitHub issues, Notion docs) are
-NOT wired in yet — this version runs with only the local tools:
-search_codebase, find_tech_debt, generate_onboarding_doc. Phase 4 replaces
-this file with an async version that also connects to MCP servers.
+Ensures the target repo is ingested, connects to the GitHub + Notion MCP
+servers, then starts an interactive chat loop against the RepoSage agent.
 
 Usage:
     python main.py --repo https://github.com/owner/repo
 """
 
 import argparse
+import asyncio
 
 from langchain_core.messages import HumanMessage
 
@@ -19,6 +17,7 @@ from agent.graph import build_graph
 from ingestion.clone import repo_name_from_url, clone_or_pull_repo
 from ingestion.indexer import get_qdrant_client, collection_name
 from ingest import ingest_repo
+from integrations.mcp_config import get_mcp_tools
 
 
 def ensure_indexed(repo_url: str) -> tuple[str, str]:
@@ -41,9 +40,16 @@ def ensure_indexed(repo_url: str) -> tuple[str, str]:
     return repo_name, str(local_path)
 
 
-def chat_loop(repo_name: str, repo_local_path: str) -> None:
+async def chat_loop(repo_name: str, repo_local_path: str) -> None:
     """Run an interactive REPL against the RepoSage agent for one repo."""
-    graph = build_graph(repo_name, repo_local_path)
+    try:
+        mcp_tools = await get_mcp_tools()
+        print(f"Connected to MCP servers: {len(mcp_tools)} tools available (GitHub + Notion).")
+    except Exception as exc:
+        print(f"Could not connect to MCP servers ({exc}); continuing without them.")
+        mcp_tools = []
+
+    graph = build_graph(repo_name, repo_local_path, extra_tools=mcp_tools)
     state = {
         "messages": [],
         "repo_url": None,
@@ -60,7 +66,7 @@ def chat_loop(repo_name: str, repo_local_path: str) -> None:
             break
 
         state["messages"].append(HumanMessage(content=user_input))
-        state = graph.invoke(state)
+        state = await graph.ainvoke(state)
         print(state["messages"][-1].content, "\n")
 
 
@@ -70,4 +76,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     name, local_path = ensure_indexed(args.repo)
-    chat_loop(name, local_path)
+    asyncio.run(chat_loop(name, local_path))

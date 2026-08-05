@@ -5,6 +5,11 @@ langchain-openai>=0.2.0
 langchain-qdrant>=0.2.0
 qdrant-client>=1.11.0
 langchain-mcp-adapters>=0.1.0
+# langchain-mcp-adapters 0.3.1 declares `mcp>=1.24.0` with no upper bound, but
+# mcp 2.0.0 removed `RequestContext` from `mcp.shared.context`, which the
+# adapter imports at module load — leaving it unpinned breaks the import
+# entirely. Keep this pin until the adapter supports mcp 2.x.
+mcp>=1.24.0,<2
 gitpython>=3.1.43
 pydantic-settings>=2.5.0
 python-dotenv>=1.0.1

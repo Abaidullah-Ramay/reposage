@@ -16,7 +16,7 @@ agent: a CLI chat REPL (`main.py`) and a Streamlit browser chat UI (`ui/app.py`)
 - [x] Phase 1 — Scaffold & environment
 - [x] Phase 2 — Ingestion pipeline (clone, AST chunker, Qdrant indexer)
 - [x] Phase 3 — Agent design (LangGraph tools + graph, CLI entrypoint)
-- [ ] Phase 4 — MCP integration (GitHub + Notion)
+- [x] Phase 4 — MCP integration (GitHub + Notion)
 - [ ] Phase 5 — Evaluation (pytest suite, RAGAS harness)
 - [ ] Phase 6 — Streamlit UI
 - [ ] Phase 7 — Polish & demo
